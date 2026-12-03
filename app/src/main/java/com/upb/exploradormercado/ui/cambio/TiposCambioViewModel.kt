@@ -3,8 +3,7 @@ package com.upb.exploradormercado.ui.cambio
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.upb.exploradormercado.data.TipoCambioRepository
-import com.upb.exploradormercado.data.local.MercadoDatabase
+import com.upb.exploradormercado.contenedor
 import com.upb.exploradormercado.model.TipoCambio
 import com.upb.exploradormercado.util.Resultado
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,7 +27,7 @@ data class TiposCambioUiState(
 
 class TiposCambioViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val repositorio = TipoCambioRepository(MercadoDatabase.obtener(application).tipoCambioDao())
+    private val repositorio = application.contenedor.tipoCambioRepository
 
     // Estado propio de la pantalla (red y conversor). Las tasas vienen de Room.
     private val _estado = MutableStateFlow(TiposCambioUiState())

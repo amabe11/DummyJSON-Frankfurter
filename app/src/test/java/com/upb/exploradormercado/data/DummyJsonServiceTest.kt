@@ -1,7 +1,9 @@
 package com.upb.exploradormercado.data
 
+import com.upb.exploradormercado.data.local.ProductoLocalDataSource
 import com.upb.exploradormercado.data.remote.DummyJsonService
 import com.upb.exploradormercado.data.remote.FabricaRetrofit
+import com.upb.exploradormercado.data.remote.ProductoRemoteDataSource
 import com.upb.exploradormercado.util.Resultado
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -60,7 +62,7 @@ class DummyJsonServiceTest {
             """.trimIndent()
         )
 
-        val repositorio = ProductoRepository(cache, api)
+        val repositorio = ProductoRepository(ProductoLocalDataSource(cache), ProductoRemoteDataSource(api))
         val resultado = repositorio.cargarSiguientePagina(limite = 2)
 
         assertEquals(2, (resultado as Resultado.Exito).datos) // cuantos llegaron
@@ -78,7 +80,7 @@ class DummyJsonServiceTest {
     fun la_siguiente_pagina_usa_lo_guardado_como_skip() = runBlocking {
         responder(cuerpo = """{"products":[{"id":1,"title":"A","price":1.0},{"id":2,"title":"B","price":2.0}],"total":4,"skip":0,"limit":2}""")
         responder(cuerpo = """{"products":[{"id":3,"title":"C","price":3.0}],"total":4,"skip":2,"limit":2}""")
-        val repositorio = ProductoRepository(cache, api)
+        val repositorio = ProductoRepository(ProductoLocalDataSource(cache), ProductoRemoteDataSource(api))
 
         repositorio.cargarSiguientePagina(2)
         repositorio.cargarSiguientePagina(2)
@@ -91,7 +93,7 @@ class DummyJsonServiceTest {
     @Test
     fun sin_internet_la_cache_no_se_pierde() = runBlocking {
         responder(cuerpo = """{"products":[{"id":1,"title":"A","price":1.0}],"total":1,"skip":0,"limit":20}""")
-        val repositorio = ProductoRepository(cache, api)
+        val repositorio = ProductoRepository(ProductoLocalDataSource(cache), ProductoRemoteDataSource(api))
         repositorio.cargarSiguientePagina(20)
         servidor.shutdown() // se va el internet
 
@@ -108,7 +110,7 @@ class DummyJsonServiceTest {
                 "rating":4.3,"stock":71,"thumbnail":"t.webp","images":["1.webp","2.webp"]}"""
         )
 
-        val resultado = ProductoRepository(cache, api).obtenerProducto(5)
+        val resultado = ProductoRepository(ProductoLocalDataSource(cache), ProductoRemoteDataSource(api)).obtenerProducto(5)
 
         assertEquals("/products/5", servidor.takeRequest().path)
         val detalle = (resultado as Resultado.Exito).datos
@@ -120,7 +122,7 @@ class DummyJsonServiceTest {
     fun un_404_se_traduce_a_un_error_con_el_codigo() = runBlocking {
         responder(codigo = 404, cuerpo = """{"message":"Product with id '999' not found"}""")
 
-        val resultado = ProductoRepository(cache, api).obtenerProducto(999)
+        val resultado = ProductoRepository(ProductoLocalDataSource(cache), ProductoRemoteDataSource(api)).obtenerProducto(999)
 
         assertTrue(resultado is Resultado.Error)
         assertTrue((resultado as Resultado.Error).mensaje.contains("404"))
@@ -130,7 +132,7 @@ class DummyJsonServiceTest {
     fun servidor_caido_se_traduce_a_error_de_conexion() = runBlocking {
         servidor.shutdown() // nadie responde: IOException
 
-        val resultado = ProductoRepository(cache, api).cargarSiguientePagina(20)
+        val resultado = ProductoRepository(ProductoLocalDataSource(cache), ProductoRemoteDataSource(api)).cargarSiguientePagina(20)
 
         assertTrue((resultado as Resultado.Error).mensaje.contains("conexion"))
     }
@@ -139,7 +141,7 @@ class DummyJsonServiceTest {
     fun json_roto_se_traduce_a_error_inesperado() = runBlocking {
         responder(cuerpo = """{"products":"esto no es una lista"}""")
 
-        val resultado = ProductoRepository(cache, api).cargarSiguientePagina(20)
+        val resultado = ProductoRepository(ProductoLocalDataSource(cache), ProductoRemoteDataSource(api)).cargarSiguientePagina(20)
 
         assertTrue((resultado as Resultado.Error).mensaje.contains("inesperado"))
     }

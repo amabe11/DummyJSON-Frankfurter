@@ -30,8 +30,8 @@ App Android (Kotlin + Jetpack Compose + MVVM + Retrofit + Room) que muestra el c
 ## Arquitectura
 
 ```
-Pantalla (Compose) <-- ViewModel (StateFlow) <-- Repositorio <-- Retrofit (DummyJSON / Frankfurter)
-                                                       ^-------- Room (mercado.db)
+Pantalla (Compose) <-- ViewModel (StateFlow) <-- Repositorio <-- RemoteDataSource <-- Retrofit (DummyJSON / Frankfurter)
+                                                       ^-------- LocalDataSource  <-- Room (mercado.db)
 ```
 
 ## Cómo ejecutar

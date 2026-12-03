@@ -1,33 +1,35 @@
 package com.upb.exploradormercado.data
 
-import com.upb.exploradormercado.data.local.TipoCambioDao
-import com.upb.exploradormercado.data.remote.FrankfurterService
-import com.upb.exploradormercado.data.remote.RetrofitClient
+import com.upb.exploradormercado.data.local.TipoCambioLocalDataSource
+import com.upb.exploradormercado.data.remote.TipoCambioRemoteDataSource
 import com.upb.exploradormercado.model.Moneda
 import com.upb.exploradormercado.model.TipoCambio
 import com.upb.exploradormercado.util.Resultado
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-/** Coordina Frankfurter y la tabla tipos_cambio: las pantallas leen las tasas de Room. */
+/**
+ * Coordina las fuentes de datos de tipos de cambio: las pantallas leen de la local (Room)
+ * y la remota (Frankfurter) solo sirve para actualizarla.
+ */
 class TipoCambioRepository(
-    private val dao: TipoCambioDao,
-    private val api: FrankfurterService = RetrofitClient.cambioApi
+    private val local: TipoCambioLocalDataSource,
+    private val remoto: TipoCambioRemoteDataSource = TipoCambioRemoteDataSource()
 ) {
 
     /** Las ultimas tasas guardadas (sirven sin internet). */
     fun observarTasas(): Flow<List<TipoCambio>> =
-        dao.observarTasas().map { filas -> filas.mapNotNull { it.aTipoCambio() }.sortedBy { it.moneda.ordinal } }
+        local.observarTasas().map { filas -> filas.mapNotNull { it.aTipoCambio() }.sortedBy { it.moneda.ordinal } }
 
     /** Pide USD -> EUR y USD -> BOB y las guarda. Devuelve cuantas tasas llegaron. */
     suspend fun actualizarTasas(): Resultado<Int> = llamarApi {
-        val tasas = api.obtenerTasas(base = Moneda.USD.codigo, monedas = MONEDAS_DESTINO)
+        val tasas = remoto.obtenerTasas(base = Moneda.USD, destinos = MONEDAS_DESTINO)
             .mapNotNull { it.aTipoCambio() }
-        dao.reemplazarTodas(tasas.map { it.aEntidad() })
+        local.guardarTasas(tasas.map { it.aEntidad() })
         tasas.size
     }
 
     companion object {
-        val MONEDAS_DESTINO = listOf(Moneda.EUR, Moneda.BOB).joinToString(",") { it.codigo }
+        val MONEDAS_DESTINO = listOf(Moneda.EUR, Moneda.BOB)
     }
 }

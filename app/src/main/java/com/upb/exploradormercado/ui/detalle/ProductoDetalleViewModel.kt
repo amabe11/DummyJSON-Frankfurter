@@ -4,10 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import com.upb.exploradormercado.data.FavoritosRepository
-import com.upb.exploradormercado.data.ProductoRepository
-import com.upb.exploradormercado.data.TipoCambioRepository
-import com.upb.exploradormercado.data.local.MercadoDatabase
+import com.upb.exploradormercado.contenedor
 import com.upb.exploradormercado.model.ProductoDetalle
 import com.upb.exploradormercado.model.TipoCambio
 import com.upb.exploradormercado.util.Resultado
@@ -33,10 +30,9 @@ class ProductoDetalleViewModel(
     savedStateHandle: SavedStateHandle
 ) : AndroidViewModel(application) {
 
-    private val baseDeDatos = MercadoDatabase.obtener(application)
-    private val repositorio = ProductoRepository(baseDeDatos.productoCacheDao())
-    private val cambioRepositorio = TipoCambioRepository(baseDeDatos.tipoCambioDao())
-    private val favoritosRepositorio = FavoritosRepository(baseDeDatos.favoritoDao())
+    private val repositorio = application.contenedor.productoRepository
+    private val cambioRepositorio = application.contenedor.tipoCambioRepository
+    private val favoritosRepositorio = application.contenedor.favoritosRepository
 
     /** El id llega como argumento de navegacion: detalle/{id}. */
     private val id: Int = checkNotNull(savedStateHandle.get<Int>(ARG_ID))

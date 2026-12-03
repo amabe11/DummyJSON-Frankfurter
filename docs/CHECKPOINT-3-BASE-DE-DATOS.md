@@ -38,12 +38,35 @@ Frankfurter --llena--> tipos_cambio    --Flow--> TipoCambioRepository --/
 | DAO | `ProductoCacheDao.kt` | `observarTodos()` ORDER BY id, `contar()` (= `skip` de la siguiente página), `insertarTodos`, `reemplazarTodos` con `@Transaction` |
 | | `TipoCambioDao.kt` | `observarTasas()`, `reemplazarTodas` (REPLACE) |
 | Migración | `MercadoDatabase.MIGRACION_1_2` | `version = 2`, `CREATE TABLE` de las dos tablas nuevas, registrada con `addMigrations(...)`. El SQL es idéntico al que genera Room (`schemas/2.json`) |
-| Repositorios | `ProductoRepository(cacheDao, api)` | `observarProductos()`, `hayProductosGuardados()`, `cargarSiguientePagina(limite)`, `actualizarCatalogo(limite)` (si falla la red, **no** borra lo guardado) |
-| | `TipoCambioRepository(dao, api)` | `observarTasas()`, `actualizarTasas()` |
+| Repositorios | `ProductoRepository(local, remoto)` | `observarProductos()`, `hayProductosGuardados()`, `cargarSiguientePagina(limite)`, `actualizarCatalogo(limite)` (si falla la red, **no** borra lo guardado) |
+| | `TipoCambioRepository(local, remoto)` | `observarTasas()`, `actualizarTasas()` |
 | ViewModel | `ProductosViewModel` | `combine` de **cuatro** flujos: productos (Room), tasas (Room), estado de red y favoritos. Si ya hay caché, **no** llama a DummyJSON al abrir |
 | | `ProductoDetalleViewModel`, `TiposCambioViewModel`, `FavoritosViewModel` | Las tasas se leen de Room: los precios en EUR/BOB se ven sin internet |
 | Imágenes | `MercadoApplication.kt` + `android:name` en el manifiesto | Coil con `respectCacheHeaders(false)`: las imágenes ya vistas se muestran sin internet |
 | UI | `ProductosScreen` | Botón **Actualizar catálogo** (ejercicio 3 del manual) |
+
+## Capa de Data Sources
+
+Cada repositorio ya no llama directamente a Retrofit ni a Room: usa **fuentes de datos**, cada una responsable de **un solo origen**.
+
+```
+ViewModel --> ProductoRepository   --> ProductoLocalDataSource    --> ProductoCacheDao   (Room)
+                                   \--> ProductoRemoteDataSource   --> DummyJsonService   (Retrofit)
+          --> TipoCambioRepository --> TipoCambioLocalDataSource  --> TipoCambioDao      (Room)
+                                   \--> TipoCambioRemoteDataSource --> FrankfurterService (Retrofit)
+          --> FavoritosRepository  --> FavoritoLocalDataSource    --> FavoritoDao        (Room)
+```
+
+| Clase | Archivo | Responsabilidad |
+|---|---|---|
+| `ProductoRemoteDataSource` | `data/remote/` | Pide páginas y detalle a DummyJSON; devuelve DTO |
+| `TipoCambioRemoteDataSource` | `data/remote/` | Pide las tasas a Frankfurter; devuelve DTO |
+| `ProductoLocalDataSource` | `data/local/` | Lee/guarda la tabla `productos_cache` |
+| `TipoCambioLocalDataSource` | `data/local/` | Lee/guarda la tabla `tipos_cambio` |
+| `FavoritoLocalDataSource` | `data/local/` | Lee/guarda la tabla `favoritos` |
+| `ContenedorDatos` | `data/` | Crea una sola vez la base de datos, los data sources y los repositorios; vive en `MercadoApplication` y los ViewModels lo usan con `application.contenedor` |
+
+Los **repositorios** coordinan (qué fuente usar, convertir DTO/entidad ↔ modelo, traducir errores a `Resultado`); los **data sources** solo acceden a su origen. Así, cambiar Retrofit o Room solo toca su data source.
 
 ## Pruebas
 

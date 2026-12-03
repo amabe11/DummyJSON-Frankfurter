@@ -3,9 +3,7 @@ package com.upb.exploradormercado.ui.favoritos
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.upb.exploradormercado.data.FavoritosRepository
-import com.upb.exploradormercado.data.TipoCambioRepository
-import com.upb.exploradormercado.data.local.MercadoDatabase
+import com.upb.exploradormercado.contenedor
 import com.upb.exploradormercado.model.ProductoResumen
 import com.upb.exploradormercado.model.TipoCambio
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,9 +20,8 @@ data class FavoritosUiState(
 
 class FavoritosViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val baseDeDatos = MercadoDatabase.obtener(application)
-    private val favoritosRepositorio = FavoritosRepository(baseDeDatos.favoritoDao())
-    private val cambioRepositorio = TipoCambioRepository(baseDeDatos.tipoCambioDao())
+    private val favoritosRepositorio = application.contenedor.favoritosRepository
+    private val cambioRepositorio = application.contenedor.tipoCambioRepository
 
     // Aqui no hay red: los favoritos y las tasas salen de Room. Funciona sin internet.
     val uiState: StateFlow<FavoritosUiState> = combine(

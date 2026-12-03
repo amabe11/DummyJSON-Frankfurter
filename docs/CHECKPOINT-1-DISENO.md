@@ -15,18 +15,20 @@ Además permite marcar productos como **favoritos** y usar la app **sin internet
 ## 1. Arquitectura (MVVM)
 
 ```
-Vista (Compose) <-- ViewModel <-- Repositorio <-- Interfaz de Retrofit <-- Internet (DummyJSON / Frankfurter)
+Vista (Compose) <-- ViewModel <-- Repositorio <-- RemoteDataSource <-- Interfaz de Retrofit <-- Internet (DummyJSON / Frankfurter)
                                        ^
-                                       +--------- DAO de Room <-- SQLite (mercado.db)
+                                       +--------- LocalDataSource  <-- DAO de Room <-- SQLite (mercado.db)
 ```
 
-Regla de oro: **solo los repositorios** hablan con Retrofit y con Room. Las pantallas solo dibujan el `uiState`.
+Regla de oro: **solo los repositorios** usan las fuentes de datos (Data Sources), y cada fuente de datos habla con **una sola** cosa: Retrofit o Room. Las pantallas solo dibujan el `uiState`.
 
 | Capa | Paquete | Responsabilidad |
 |---|---|---|
 | Modelo del dominio | `model` | Lo que la app entiende: `ProductoResumen`, `ProductoDetalle`, `TipoCambio`, `Moneda` |
 | Fuente remota | `data/remote` | DTO (forma del JSON), interfaces de Retrofit, instancia única de Retrofit |
 | Fuente local | `data/local` | Entities (tablas), DAO (operaciones), `MercadoDatabase` |
+| Data Sources | `data/remote/*RemoteDataSource`, `data/local/*LocalDataSource` | Una clase por fuente: la remota envuelve el servicio de Retrofit (devuelve DTO), la local envuelve el DAO (devuelve entidades) |
+| Contenedor | `data/ContenedorDatos` | Crea una sola vez data sources y repositorios (inyección manual); vive en `MercadoApplication` |
 | Repositorios | `data` | Llaman a la API / Room, mapean DTO ↔ modelo ↔ entidad y traducen errores a `Resultado` |
 | ViewModel | `ui/*` | Guardan el estado de cada pantalla (`StateFlow`) |
 | Vista | `ui/*` | Pantallas Compose: lista, detalle, tipos de cambio, favoritos |
@@ -228,11 +230,50 @@ classDiagram
         +agregar(producto)
         +quitar(id)
     }
-    ProductoRepository --> DummyJsonService
-    ProductoRepository --> ProductoCacheDao
-    TipoCambioRepository --> FrankfurterService
-    TipoCambioRepository --> TipoCambioDao
-    FavoritosRepository --> FavoritoDao
+    %% ===== Data Sources =====
+    class ProductoRemoteDataSource {
+        +obtenerPagina(limite, desplazamiento) List~ProductoDto~
+        +obtenerProducto(id) ProductoDto
+    }
+    class TipoCambioRemoteDataSource {
+        +obtenerTasas(base, destinos) List~TasaDto~
+    }
+    class ProductoLocalDataSource {
+        +observarTodos() Flow~List~ProductoCacheEntity~~
+        +contar() Int
+        +guardarPagina(productos)
+        +reemplazarTodo(productos)
+    }
+    class TipoCambioLocalDataSource {
+        +observarTasas() Flow~List~TipoCambioEntity~~
+        +guardarTasas(tasas)
+    }
+    class FavoritoLocalDataSource {
+        +observarFavoritos() Flow~List~FavoritoEntity~~
+        +observarIds() Flow~List~Int~~
+        +guardar(favorito)
+        +eliminar(id)
+    }
+    ProductoRemoteDataSource --> DummyJsonService
+    TipoCambioRemoteDataSource --> FrankfurterService
+    ProductoLocalDataSource --> ProductoCacheDao
+    TipoCambioLocalDataSource --> TipoCambioDao
+    FavoritoLocalDataSource --> FavoritoDao
+
+    ProductoRepository --> ProductoRemoteDataSource
+    ProductoRepository --> ProductoLocalDataSource
+    TipoCambioRepository --> TipoCambioRemoteDataSource
+    TipoCambioRepository --> TipoCambioLocalDataSource
+    FavoritosRepository --> FavoritoLocalDataSource
+
+    class ContenedorDatos {
+        +ProductoRepository productoRepository
+        +TipoCambioRepository tipoCambioRepository
+        +FavoritosRepository favoritosRepository
+    }
+    ContenedorDatos ..> ProductoRepository
+    ContenedorDatos ..> TipoCambioRepository
+    ContenedorDatos ..> FavoritosRepository
 
     %% ===== ViewModels =====
     class ProductosViewModel {

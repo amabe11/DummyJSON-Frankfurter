@@ -1,7 +1,9 @@
 package com.upb.exploradormercado.data
 
+import com.upb.exploradormercado.data.local.TipoCambioLocalDataSource
 import com.upb.exploradormercado.data.remote.FabricaRetrofit
 import com.upb.exploradormercado.data.remote.FrankfurterService
+import com.upb.exploradormercado.data.remote.TipoCambioRemoteDataSource
 import com.upb.exploradormercado.model.Moneda
 import com.upb.exploradormercado.util.Resultado
 import kotlinx.coroutines.flow.first
@@ -41,7 +43,7 @@ class FrankfurterServiceTest {
             )
         )
 
-        val repositorio = TipoCambioRepository(dao, api)
+        val repositorio = TipoCambioRepository(TipoCambioLocalDataSource(dao), TipoCambioRemoteDataSource(api))
         val resultado = repositorio.actualizarTasas()
 
         assertEquals("/v2/rates?base=USD&quotes=EUR%2CBOB", servidor.takeRequest().path)
@@ -61,7 +63,7 @@ class FrankfurterServiceTest {
             )
         )
 
-        val repositorio = TipoCambioRepository(dao, api)
+        val repositorio = TipoCambioRepository(TipoCambioLocalDataSource(dao), TipoCambioRemoteDataSource(api))
         repositorio.actualizarTasas()
         val tasas = repositorio.observarTasas().first()
 
@@ -73,7 +75,7 @@ class FrankfurterServiceTest {
     fun error_500_se_traduce_a_resultado_error() = runBlocking {
         servidor.enqueue(MockResponse().setResponseCode(500))
 
-        val resultado = TipoCambioRepository(dao, api).actualizarTasas()
+        val resultado = TipoCambioRepository(TipoCambioLocalDataSource(dao), TipoCambioRemoteDataSource(api)).actualizarTasas()
 
         assertTrue((resultado as Resultado.Error).mensaje.contains("500"))
         assertTrue(dao.filas.value.isEmpty()) // un error no guarda nada
