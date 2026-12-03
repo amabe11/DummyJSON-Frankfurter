@@ -1,5 +1,6 @@
 package com.upb.exploradormercado.data
 
+import com.upb.exploradormercado.data.local.FavoritoEntity
 import com.upb.exploradormercado.data.remote.ProductoDto
 import com.upb.exploradormercado.data.remote.TasaDto
 import com.upb.exploradormercado.model.Moneda
@@ -41,3 +42,29 @@ fun TasaDto.aTipoCambio(): TipoCambio? {
     val monedaDestino = Moneda.desdeCodigo(quote) ?: return null
     return TipoCambio(base = monedaBase, moneda = monedaDestino, tasa = rate, fecha = date)
 }
+
+// ---------- Room (entidad) <-> modelo del dominio ----------
+
+fun FavoritoEntity.aResumen(): ProductoResumen = ProductoResumen(
+    id = id,
+    titulo = titulo,
+    categoria = categoria,
+    marca = marca,
+    precioUsd = precioUsd,
+    descuentoPorcentaje = descuentoPorcentaje,
+    calificacion = calificacion,
+    stock = stock,
+    miniaturaUrl = miniaturaUrl
+)
+
+fun ProductoResumen.aFavorito(): FavoritoEntity = FavoritoEntity(
+    id = id,
+    titulo = titulo,
+    categoria = categoria,
+    marca = marca,
+    precioUsd = precioUsd,
+    descuentoPorcentaje = descuentoPorcentaje,
+    calificacion = calificacion,
+    stock = stock,
+    miniaturaUrl = miniaturaUrl
+)

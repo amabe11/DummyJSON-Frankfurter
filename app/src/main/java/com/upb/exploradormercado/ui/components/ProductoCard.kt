@@ -12,9 +12,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +33,7 @@ import com.upb.exploradormercado.model.Moneda
 import com.upb.exploradormercado.model.ProductoResumen
 import com.upb.exploradormercado.model.TipoCambio
 import com.upb.exploradormercado.ui.theme.AmarilloUpb
+import com.upb.exploradormercado.ui.theme.RojoFavorito
 import com.upb.exploradormercado.ui.theme.VerdeDescuento
 import com.upb.exploradormercado.util.comoMoneda
 import java.util.Locale
@@ -39,7 +43,9 @@ import java.util.Locale
 fun ProductoCard(
     producto: ProductoResumen,
     tasas: List<TipoCambio>,
+    esFavorito: Boolean,
     onClick: () -> Unit,
+    onFavoritoClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Card(modifier = modifier.fillMaxWidth().clickable(onClick = onClick)) {
@@ -93,6 +99,14 @@ fun ProductoCard(
                     fontWeight = FontWeight.Bold
                 )
                 PreciosConvertidos(precioUsd = producto.precioUsd, tasas = tasas)
+            }
+            // La tarjeta no sabe de Room: recibe si es favorito y avisa cuando se toca el corazon.
+            IconButton(onClick = onFavoritoClick, modifier = Modifier.align(Alignment.Top)) {
+                Icon(
+                    imageVector = if (esFavorito) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                    contentDescription = if (esFavorito) "Quitar de favoritos" else "Agregar a favoritos",
+                    tint = if (esFavorito) RojoFavorito else MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }

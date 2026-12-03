@@ -9,11 +9,13 @@ import androidx.navigation.navArgument
 import com.upb.exploradormercado.ui.cambio.TiposCambioScreen
 import com.upb.exploradormercado.ui.detalle.ProductoDetalleScreen
 import com.upb.exploradormercado.ui.detalle.ProductoDetalleViewModel
+import com.upb.exploradormercado.ui.favoritos.FavoritosScreen
 import com.upb.exploradormercado.ui.productos.ProductosScreen
 
 private const val RUTA_PRODUCTOS = "productos"
 private const val RUTA_DETALLE = "detalle"
 private const val RUTA_TIPOS_CAMBIO = "tipos_cambio"
+private const val RUTA_FAVORITOS = "favoritos"
 
 @Composable
 fun AppNavigation() {
@@ -23,7 +25,8 @@ fun AppNavigation() {
         composable(RUTA_PRODUCTOS) {
             ProductosScreen(
                 onProductoClick = { id -> navController.navigate("$RUTA_DETALLE/$id") },
-                onVerTiposCambio = { navController.navigate(RUTA_TIPOS_CAMBIO) }
+                onVerTiposCambio = { navController.navigate(RUTA_TIPOS_CAMBIO) },
+                onVerFavoritos = { navController.navigate(RUTA_FAVORITOS) }
             )
         }
         composable(
@@ -34,6 +37,12 @@ fun AppNavigation() {
         }
         composable(RUTA_TIPOS_CAMBIO) {
             TiposCambioScreen(onVolver = { navController.popBackStack() })
+        }
+        composable(RUTA_FAVORITOS) {
+            FavoritosScreen(
+                onVolver = { navController.popBackStack() },
+                onProductoClick = { id -> navController.navigate("$RUTA_DETALLE/$id") }
+            )
         }
     }
 }

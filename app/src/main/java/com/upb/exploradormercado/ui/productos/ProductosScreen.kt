@@ -14,6 +14,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CurrencyExchange
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -36,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.upb.exploradormercado.model.Moneda
+import com.upb.exploradormercado.model.ProductoResumen
 import com.upb.exploradormercado.model.TipoCambio
 import com.upb.exploradormercado.ui.components.Cargando
 import com.upb.exploradormercado.ui.components.MensajeDeError
@@ -47,6 +51,7 @@ import com.upb.exploradormercado.util.comoTasa
 fun ProductosScreen(
     onProductoClick: (Int) -> Unit,
     onVerTiposCambio: () -> Unit,
+    onVerFavoritos: () -> Unit,
     viewModel: ProductosViewModel = viewModel()
 ) {
     val estado by viewModel.uiState.collectAsStateWithLifecycle()
@@ -58,6 +63,13 @@ fun ProductosScreen(
                 actions = {
                     IconButton(onClick = onVerTiposCambio) {
                         Icon(Icons.Filled.CurrencyExchange, contentDescription = "Ver tipos de cambio")
+                    }
+                    IconButton(onClick = onVerFavoritos) {
+                        BadgedBox(badge = {
+                            if (estado.favoritosIds.isNotEmpty()) Badge { Text("${estado.favoritosIds.size}") }
+                        }) {
+                            Icon(Icons.Filled.Favorite, contentDescription = "Ver favoritos")
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -75,6 +87,7 @@ fun ProductosScreen(
             onCargarMas = viewModel::cargarMas,
             onReintentar = viewModel::reintentar,
             onReintentarTasas = viewModel::cargarTasas,
+            onFavoritoClick = viewModel::alternarFavorito,
             modifier = Modifier.padding(padding)
         )
     }
@@ -88,6 +101,7 @@ private fun ProductosContenido(
     onCargarMas: () -> Unit,
     onReintentar: () -> Unit,
     onReintentarTasas: () -> Unit,
+    onFavoritoClick: (ProductoResumen) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val error = estado.error
@@ -113,7 +127,9 @@ private fun ProductosContenido(
                 ProductoCard(
                     producto = producto,
                     tasas = estado.tasas,
-                    onClick = { onProductoClick(producto.id) }
+                    esFavorito = producto.id in estado.favoritosIds,
+                    onClick = { onProductoClick(producto.id) },
+                    onFavoritoClick = { onFavoritoClick(producto) }
                 )
             }
             item {
