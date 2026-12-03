@@ -8,8 +8,6 @@ import com.upb.exploradormercado.data.TipoCambioRepository
 import com.upb.exploradormercado.data.local.MercadoDatabase
 import com.upb.exploradormercado.model.ProductoResumen
 import com.upb.exploradormercado.model.TipoCambio
-import com.upb.exploradormercado.util.Resultado
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -24,16 +22,14 @@ data class FavoritosUiState(
 
 class FavoritosViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val favoritosRepositorio =
-        FavoritosRepository(MercadoDatabase.obtener(application).favoritoDao())
-    private val cambioRepositorio = TipoCambioRepository()
+    private val baseDeDatos = MercadoDatabase.obtener(application)
+    private val favoritosRepositorio = FavoritosRepository(baseDeDatos.favoritoDao())
+    private val cambioRepositorio = TipoCambioRepository(baseDeDatos.tipoCambioDao())
 
-    private val tasas = MutableStateFlow<List<TipoCambio>>(emptyList())
-
-    // La lista sale de Room: funciona sin internet.
+    // Aqui no hay red: los favoritos y las tasas salen de Room. Funciona sin internet.
     val uiState: StateFlow<FavoritosUiState> = combine(
         favoritosRepositorio.observarFavoritos(),
-        tasas
+        cambioRepositorio.observarTasas()
     ) { lista, tasas ->
         FavoritosUiState(favoritos = lista, tasas = tasas, cargando = false)
     }.stateIn(
@@ -41,14 +37,6 @@ class FavoritosViewModel(application: Application) : AndroidViewModel(applicatio
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = FavoritosUiState()
     )
-
-    init {
-        // Las tasas solo sirven para mostrar los precios convertidos; si no hay internet, se omiten.
-        viewModelScope.launch {
-            val resultado = cambioRepositorio.obtenerTasas()
-            if (resultado is Resultado.Exito) tasas.value = resultado.datos
-        }
-    }
 
     fun quitar(producto: ProductoResumen) {
         viewModelScope.launch { favoritosRepositorio.quitar(producto.id) }

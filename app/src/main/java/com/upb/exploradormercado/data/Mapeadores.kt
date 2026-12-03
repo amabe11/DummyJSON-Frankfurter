@@ -1,6 +1,8 @@
 package com.upb.exploradormercado.data
 
 import com.upb.exploradormercado.data.local.FavoritoEntity
+import com.upb.exploradormercado.data.local.ProductoCacheEntity
+import com.upb.exploradormercado.data.local.TipoCambioEntity
 import com.upb.exploradormercado.data.remote.ProductoDto
 import com.upb.exploradormercado.data.remote.TasaDto
 import com.upb.exploradormercado.model.Moneda
@@ -67,4 +69,42 @@ fun ProductoResumen.aFavorito(): FavoritoEntity = FavoritoEntity(
     calificacion = calificacion,
     stock = stock,
     miniaturaUrl = miniaturaUrl
+)
+
+fun ProductoCacheEntity.aResumen(): ProductoResumen = ProductoResumen(
+    id = id,
+    titulo = titulo,
+    categoria = categoria,
+    marca = marca,
+    precioUsd = precioUsd,
+    descuentoPorcentaje = descuentoPorcentaje,
+    calificacion = calificacion,
+    stock = stock,
+    miniaturaUrl = miniaturaUrl
+)
+
+fun ProductoResumen.aCache(): ProductoCacheEntity = ProductoCacheEntity(
+    id = id,
+    titulo = titulo,
+    categoria = categoria,
+    marca = marca,
+    precioUsd = precioUsd,
+    descuentoPorcentaje = descuentoPorcentaje,
+    calificacion = calificacion,
+    stock = stock,
+    miniaturaUrl = miniaturaUrl
+)
+
+/** Devuelve null si la fila tiene una moneda desconocida. */
+fun TipoCambioEntity.aTipoCambio(): TipoCambio? {
+    val monedaBase = Moneda.desdeCodigo(base) ?: return null
+    val monedaDestino = Moneda.desdeCodigo(moneda) ?: return null
+    return TipoCambio(base = monedaBase, moneda = monedaDestino, tasa = tasa, fecha = fecha)
+}
+
+fun TipoCambio.aEntidad(): TipoCambioEntity = TipoCambioEntity(
+    moneda = moneda.codigo,
+    base = base.codigo,
+    tasa = tasa,
+    fecha = fecha
 )

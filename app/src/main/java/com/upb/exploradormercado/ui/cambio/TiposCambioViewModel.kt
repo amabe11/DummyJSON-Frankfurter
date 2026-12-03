@@ -1,13 +1,17 @@
 package com.upb.exploradormercado.ui.cambio
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.upb.exploradormercado.data.TipoCambioRepository
+import com.upb.exploradormercado.data.local.MercadoDatabase
 import com.upb.exploradormercado.model.TipoCambio
 import com.upb.exploradormercado.util.Resultado
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -22,23 +26,35 @@ data class TiposCambioUiState(
     val monto: Double? get() = montoTexto.replace(',', '.').toDoubleOrNull()
 }
 
-class TiposCambioViewModel(
-    private val repositorio: TipoCambioRepository = TipoCambioRepository()
-) : ViewModel() {
+class TiposCambioViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val _uiState = MutableStateFlow(TiposCambioUiState())
-    val uiState: StateFlow<TiposCambioUiState> = _uiState.asStateFlow()
+    private val repositorio = TipoCambioRepository(MercadoDatabase.obtener(application).tipoCambioDao())
+
+    // Estado propio de la pantalla (red y conversor). Las tasas vienen de Room.
+    private val _estado = MutableStateFlow(TiposCambioUiState())
+
+    val uiState: StateFlow<TiposCambioUiState> = combine(
+        _estado,
+        repositorio.observarTasas()
+    ) { estado, tasas ->
+        estado.copy(tasas = tasas)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = TiposCambioUiState()
+    )
 
     init {
         actualizar()
     }
 
+    /** Pide las tasas a Frankfurter y las guarda; si falla, se siguen viendo las guardadas. */
     fun actualizar() {
-        _uiState.update { it.copy(cargando = true, error = null) }
+        _estado.update { it.copy(cargando = true, error = null) }
         viewModelScope.launch {
-            when (val resultado = repositorio.obtenerTasas()) {
-                is Resultado.Exito -> _uiState.update { it.copy(tasas = resultado.datos, cargando = false) }
-                is Resultado.Error -> _uiState.update { it.copy(cargando = false, error = resultado.mensaje) }
+            when (val resultado = repositorio.actualizarTasas()) {
+                is Resultado.Exito -> _estado.update { it.copy(cargando = false) }
+                is Resultado.Error -> _estado.update { it.copy(cargando = false, error = resultado.mensaje) }
             }
         }
     }
@@ -46,7 +62,7 @@ class TiposCambioViewModel(
     fun cambiarMonto(texto: String) {
         // Solo digitos y un separador decimal.
         if (texto.length <= 12 && texto.all { it.isDigit() || it == '.' || it == ',' }) {
-            _uiState.update { it.copy(montoTexto = texto) }
+            _estado.update { it.copy(montoTexto = texto) }
         }
     }
 }

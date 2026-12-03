@@ -189,6 +189,8 @@ classDiagram
         +observarTodos() Flow~List~ProductoCacheEntity~~
         +contar() Int
         +insertarTodos(productos)
+        +borrarTodos()
+        +reemplazarTodos(productos)
     }
     class TipoCambioDao {
         <<interface>>
@@ -213,6 +215,7 @@ classDiagram
     class ProductoRepository {
         +observarProductos() Flow~List~ProductoResumen~~
         +cargarSiguientePagina(limite) Resultado~Int~
+        +actualizarCatalogo(limite) Resultado~Int~
         +obtenerProducto(id) Resultado~ProductoDetalle~
     }
     class TipoCambioRepository {
@@ -235,6 +238,7 @@ classDiagram
     class ProductosViewModel {
         +StateFlow~ProductosUiState~ uiState
         +cargarMas()
+        +actualizarCatalogo()
         +alternarFavorito(producto)
     }
     class ProductoDetalleViewModel {

@@ -33,10 +33,10 @@ class ProductoDetalleViewModel(
     savedStateHandle: SavedStateHandle
 ) : AndroidViewModel(application) {
 
-    private val repositorio = ProductoRepository()
-    private val cambioRepositorio = TipoCambioRepository()
-    private val favoritosRepositorio =
-        FavoritosRepository(MercadoDatabase.obtener(application).favoritoDao())
+    private val baseDeDatos = MercadoDatabase.obtener(application)
+    private val repositorio = ProductoRepository(baseDeDatos.productoCacheDao())
+    private val cambioRepositorio = TipoCambioRepository(baseDeDatos.tipoCambioDao())
+    private val favoritosRepositorio = FavoritosRepository(baseDeDatos.favoritoDao())
 
     /** El id llega como argumento de navegacion: detalle/{id}. */
     private val id: Int = checkNotNull(savedStateHandle.get<Int>(ARG_ID))
@@ -45,9 +45,10 @@ class ProductoDetalleViewModel(
 
     val uiState: StateFlow<DetalleUiState> = combine(
         _estadoApi,
+        cambioRepositorio.observarTasas(),  // tasas guardadas en Room
         favoritosRepositorio.observarIds()
-    ) { estadoApi, ids ->
-        estadoApi.copy(esFavorito = id in ids)
+    ) { estadoApi, tasas, ids ->
+        estadoApi.copy(tasas = tasas, esFavorito = id in ids)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -65,10 +66,6 @@ class ProductoDetalleViewModel(
                 is Resultado.Exito -> _estadoApi.update { it.copy(detalle = resultado.datos, cargando = false) }
                 is Resultado.Error -> _estadoApi.update { it.copy(cargando = false, error = resultado.mensaje) }
             }
-        }
-        viewModelScope.launch {
-            val tasas = cambioRepositorio.obtenerTasas()
-            if (tasas is Resultado.Exito) _estadoApi.update { it.copy(tasas = tasas.datos) }
         }
     }
 

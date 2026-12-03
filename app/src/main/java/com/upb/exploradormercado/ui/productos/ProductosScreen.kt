@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CurrencyExchange
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Card
@@ -59,8 +60,11 @@ fun ProductosScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Explorador de Mercado") },
+                title = { Text("Mercado") },
                 actions = {
+                    IconButton(onClick = viewModel::actualizarCatalogo, enabled = !estado.cargando) {
+                        Icon(Icons.Filled.Refresh, contentDescription = "Actualizar catalogo")
+                    }
                     IconButton(onClick = onVerTiposCambio) {
                         Icon(Icons.Filled.CurrencyExchange, contentDescription = "Ver tipos de cambio")
                     }

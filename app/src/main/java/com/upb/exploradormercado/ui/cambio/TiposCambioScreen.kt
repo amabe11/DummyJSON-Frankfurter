@@ -84,7 +84,11 @@ fun TiposCambioScreen(
             ) {
                 if (estado.cargando) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (error != null) {
-                    Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        "$error Se muestran las ultimas tasas guardadas.",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
                 estado.tasas.forEach { TarjetaTasa(it) }
                 Conversor(

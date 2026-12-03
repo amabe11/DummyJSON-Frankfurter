@@ -69,6 +69,9 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
+    // Navigation trae kotlinx-serialization 1.7.3, pero room-testing (MigrationTestHelper) necesita 1.8.1.
+    // Se alinea aqui para que las pruebas de migracion no fallen con AbstractMethodError.
+    implementation(libs.kotlinx.serialization.core)
 
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver) // probar Retrofit sin internet

@@ -4,6 +4,7 @@ import com.upb.exploradormercado.data.remote.FabricaRetrofit
 import com.upb.exploradormercado.data.remote.FrankfurterService
 import com.upb.exploradormercado.model.Moneda
 import com.upb.exploradormercado.util.Resultado
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -18,6 +19,7 @@ class FrankfurterServiceTest {
 
     private lateinit var servidor: MockWebServer
     private lateinit var api: FrankfurterService
+    private val dao = TipoCambioDaoFalso()
 
     @Before
     fun preparar() {
@@ -39,10 +41,12 @@ class FrankfurterServiceTest {
             )
         )
 
-        val resultado = TipoCambioRepository(api).obtenerTasas()
+        val repositorio = TipoCambioRepository(dao, api)
+        val resultado = repositorio.actualizarTasas()
 
         assertEquals("/v2/rates?base=USD&quotes=EUR%2CBOB", servidor.takeRequest().path)
-        val tasas = (resultado as Resultado.Exito).datos
+        assertEquals(2, (resultado as Resultado.Exito).datos)
+        val tasas = repositorio.observarTasas().first() // se leen de la tabla tipos_cambio
         assertEquals(listOf(Moneda.EUR, Moneda.BOB), tasas.map { it.moneda }) // ordenadas: EUR, BOB
         assertEquals(0.92013, tasas[0].tasa, 0.000001)
         assertEquals("2026-12-03", tasas[1].fecha)
@@ -57,7 +61,9 @@ class FrankfurterServiceTest {
             )
         )
 
-        val tasas = (TipoCambioRepository(api).obtenerTasas() as Resultado.Exito).datos
+        val repositorio = TipoCambioRepository(dao, api)
+        repositorio.actualizarTasas()
+        val tasas = repositorio.observarTasas().first()
 
         assertEquals(1, tasas.size)
         assertEquals(Moneda.EUR, tasas.single().moneda)
@@ -67,8 +73,9 @@ class FrankfurterServiceTest {
     fun error_500_se_traduce_a_resultado_error() = runBlocking {
         servidor.enqueue(MockResponse().setResponseCode(500))
 
-        val resultado = TipoCambioRepository(api).obtenerTasas()
+        val resultado = TipoCambioRepository(dao, api).actualizarTasas()
 
         assertTrue((resultado as Resultado.Error).mensaje.contains("500"))
+        assertTrue(dao.filas.value.isEmpty()) // un error no guarda nada
     }
 }
